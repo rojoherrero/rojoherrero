@@ -36,10 +36,19 @@ Start with the architecture hub: **[`rivendell-forge-docs`](https://github.com/r
 
 ### Folio Pulse *(Work in Progress)*
 
-**[`folio-pulse`](https://github.com/rojoherrero/folio-pulse)** — A lightweight, pure-Rust (`egui` / `eframe`) desktop application for tracking a **EUR-denominated** investment portfolio of **European UCITS ETFs / ETCs** and **Cryptocurrencies**, built with a modular SOLID / ports-and-adapters architecture.
+A privacy-first, local-first **EUR-denominated** investment portfolio ecosystem for **European UCITS ETFs / ETCs** and **Cryptocurrencies**, refactored around a shared pure-Rust core (`folio-pulse-core`), a Linux desktop app, and a strictly **LAN-only bidirectional sync** engine (zero cloud, zero relay) designed to power a native Android companion app via UniFFI.
 
-- **Portfolio analytics:** Net Worth, Total Invested, Unrealized P&L (€ / %), Daily Change, Value vs. Cost Basis performance chart (`1M`–`ALL`), interactive Allocation donut, and sortable Holdings & Transaction views.
-- **Multi-provider market data & local-first storage:** ISIN resolution via **OpenFIGI**, European ETF/ETC pricing via **Eulerpool**, crypto data via **CoinGecko**, and local **SQLite** persistence with TTL-aware caching.
+Start with the architecture hub: **[`folio-pulse-docs`](https://github.com/rojoherrero/folio-pulse-docs)** *(system architecture, LAN sync protocol v1 spec, Android companion spec, ADRs, and cross-repo roadmap)*.
+
+| Repository / Crate | Stack | Responsibility |
+| --- | --- | --- |
+| [`folio-pulse`](https://github.com/rojoherrero/folio-pulse) · `folio-pulse-core` | Rust · SQLite · `rustls` | Pure-Rust, UI-free shared core (hexagonal/SOLID): EUR portfolio math, DCA calendars, CSV import/export, market-data providers, additive SQLite migrations, and mTLS 1.3 LAN sync engine |
+| [`folio-pulse`](https://github.com/rojoherrero/folio-pulse) · `folio-pulse-desktop` | Rust · `egui` / `eframe` | Linux desktop app with background market-data worker, mDNS LAN discovery (`_foliopulse._tcp.local.`), **LAN Sync & Devices** QR pairing modal, and live SQLite UI refresh |
+| [`folio-pulse`](https://github.com/rojoherrero/folio-pulse) · `folio-pulse-uniffi` | Rust · UniFFI *(planned)* | Coarse-grained FFI facade and Kotlin bindings exposing `folio-pulse-core` to Android (`cargo-ndk`) |
+| `folio-pulse-android` | Kotlin · Jetpack Compose *(planned)* | Native Android companion app (portfolio views, quick buy, 1-click DCA, CameraX/ZXing QR pairing, `NsdManager` + `TRANSPORT_WIFI` LAN sync) |
+
+- **Strictly LAN-only bidirectional sync:** `LanGuard` private-subnet enforcement (RFC 1918 / ULA / link-local, zero WAN/DNS), persistent Ed25519 device identity with pinned **mTLS 1.3** (`rustls` + `ring`), Hybrid Logical Clock (**HLC**) + UUIDv7 + tombstone deterministic merge engine, ephemeral 120s **QR pairing** with opt-in API key transfer, and peer revocation — verified with `cargo llvm-cov` (>85% core coverage) and `cargo-mutants` mutation testing.
+- **Portfolio analytics & local-first market data:** Net Worth, Total Invested, Unrealized P&L (€ / %), Daily Change, Value vs. Cost Basis chart (`1M`–`ALL`), interactive Allocation donut, sortable Holdings & Transactions; ISIN resolution via **OpenFIGI**, European ETF/ETC data via **Eulerpool**, crypto data via **CoinGecko**, and local **SQLite** TTL-aware caching.
 - **Workflow & DCA automation:** Drag-and-drop CSV import/export (European `,`/`;` & `DD/MM/YYYY` formats, custom column mapping, duplicate detection) and per-asset **DCA schedules** with weekend & European market-holiday rolling, 1-click logging, and chart buy markers.
 
 ---
